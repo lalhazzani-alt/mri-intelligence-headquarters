@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>MRI Intelligence Headquarters</title>
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <style>
+    :root { --cyan:#70f4ff; --blue:#173b63; --panel:rgba(5,17,35,.88); }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, sans-serif; background:#030914; color:#eafaff; overflow:hidden; }
+    #hud { position:fixed; inset:0; z-index:5; pointer-events:none; }
+    .topbar { position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; gap:8px; align-items:center; }
+    .brand,.status { background:var(--panel); border:1px solid #2b7890; border-radius:12px; padding:9px 12px; box-shadow:0 0 18px #00d9ff22; font-size:12px; letter-spacing:1px; }
+    .brand strong { color:var(--cyan); }
+    .status { color:#a9f8d6; }
+    #panel { pointer-events:auto; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(620px, calc(100% - 28px)); max-height:76vh; overflow:auto; background:linear-gradient(145deg,rgba(5,20,42,.97),rgba(7,35,57,.95)); border:1px solid #54dff5; border-radius:18px; padding:20px; box-shadow:0 0 40px #00d9ff33; }
+    #panel.hidden { display:none; }
+    h1,h2 { margin:0 0 10px; color:var(--cyan); }
+    h1 { font-size:clamp(22px,5vw,34px); letter-spacing:1px; }
+    h2 { font-size:22px; }
+    p,li { line-height:1.55; color:#d8eaf4; }
+    .eyebrow { color:#8aaec2; font-size:11px; letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+    .actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:15px; }
+    button { border:1px solid #5beaff; color:#eaffff; background:#0d4564; border-radius:10px; padding:11px 14px; font-weight:bold; cursor:pointer; }
+    button.primary { background:#087e9c; }
+    button:active { transform:scale(.98); }
+    .small { font-size:12px; color:#9ebdce; }
+    .nav { pointer-events:auto; position:absolute; bottom:12px; left:12px; right:12px; display:flex; justify-content:center; flex-wrap:wrap; gap:7px; }
+    .nav button { padding:9px 11px; font-size:12px; background:rgba(4,24,43,.9); }
+    #hint { position:absolute; bottom:70px; left:50%; transform:translateX(-50%); width:max-content; max-width:90%; text-align:center; padding:8px 12px; border-radius:10px; background:rgba(3,15,29,.75); border:1px solid #2c7891; font-size:12px; color:#bceefa; }
+    .choice { display:block; width:100%; text-align:left; margin:8px 0; }
+    .correct { border-color:#5cffad; background:#12533f; }
+    .wrong { border-color:#ff9c9c; background:#57252d; }
+    @media (max-width:600px) {
+      .brand,.status { font-size:10px; padding:8px; }
+      #panel { padding:16px; }
+      .nav button { font-size:10px; padding:8px; }
+      #hint { bottom:105px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="topbar">
+      <div class="brand"><strong>MIH</strong> · MRI INTELLIGENCE HQ</div>
+      <div class="status" id="missionStatus">MISSION 01 · ACTIVE</div>
+    </div>
+    <div id="panel">
+      <div class="eyebrow">Secure learning environment · Training simulation</div>
+      <h1>MRI INTELLIGENCE HEADQUARTERS</h1>
+      <p>You are an MRI intelligence officer. Your mission is to investigate <b>Fast Spin Echo (FSE)</b> and discover how multiple echoes help acquire MRI data faster.</p>
+      <p>This is an interactive 3D web experience. Explore the headquarters, open the holographic stations, and complete the final challenge.</p>
+      <div class="actions">
+        <button class="primary" id="startBtn">ENTER HEADQUARTERS</button>
+        <button id="motionBtn">ENABLE PHONE MOTION</button>
+      </div>
+      <p class="small">On iPhone/iPad, tap “Enable Phone Motion” and allow motion access if asked. If motion is unavailable, drag the screen to look around.</p>
+    </div>
+    <div id="hint">Tap a glowing console or use the station buttons below.</div>
+    <div class="nav">
+      <button data-room="briefing">BRIEFING</button>
+      <button data-room="compare">SE vs FSE</button>
+      <button data-room="echo">ECHO TRAIN</button>
+      <button data-room="kspace">K-SPACE</button>
+      <button data-room="scan">SCAN TIME</button>
+      <button data-room="quiz">FINAL TEST</button>
+    </div>
+  </div>
+
+  <a-scene renderer="colorManagement: true; physicallyCorrectLights: true" background="color: #030914"
+    vr-mode-ui="enabled: false" embedded>
+    <a-assets>
+      <a-mixin id="glow" material="shader: standard; emissive: #00cfff; emissiveIntensity: 0.8; metalness: .4; roughness: .25"></a-mixin>
+      <a-mixin id="panelmat" material="color: #09243a; emissive: #06354a; emissiveIntensity: .35; metalness: .55; roughness: .35"></a-mixin>
+    </a-assets>
+    <a-entity light="type: ambient; intensity: 0.8; color: #9bcfff"></a-entity>
+    <a-entity light="type: point; intensity: 2.2; distance: 18; color: #1bdcff" position="0 4 0"></a-entity>
+    <a-entity light="type: point; intensity: 1.2; distance: 12; color: #376dff" position="-5 2 -5"></a-entity>
+
+    <!-- Headquarters room -->
+    <a-box position="0 3 -5" width="14" height="6" depth=".25" color="#102c46" material="metalness:.5; roughness:.4"></a-box>
+    <a-box position="0 0 -5" width="14" height=".2" depth="12" color="#10263c"></a-box>
+    <a-box position="0 6 -5" width="14" height=".2" depth="12" color="#10263c"></a-box>
+    <a-box position="-7 3 -5" width=".2" height="6" depth="12" color="#0a1d31"></a-box>
+    <a-box position="7 3 -5" width=".2" height="6" depth="12" color="#0a1d31"></a-box>
+    <a-box position="0 3 1" width="14" height="6" depth=".2" color="#0a1d31"></a-box>
+
+    <!-- ceiling strips and floor grid -->
+    <a-box position="0 5.88 -5" width="11" height=".04" depth=".05" color="#4beaff" material="emissive:#00cfff; emissiveIntensity:1.2"></a-box>
+    <a-box position="-6.8 3 -5" width=".04" height="5.2" depth="10" color="#1b6a8a" material="emissive:#00aaff; emissiveIntensity:.5"></a-box>
+    <a-box position="6.8 3 -5" width=".04" height="5.2" depth="10" color="#1b6a8a" material="emissive:#00aaff; emissiveIntensity:.5"></a-box>
+    <a-plane position="0 .12 -5" rotation="-90 0 0" width="13.8" height="11.8" material="color:#07182a; metalness:.65; roughness:.35"></a-plane>
+    <a-entity id="grid" position="0 .14 -5">
+      <a-box position="0 0 0" width="13" height=".015" depth=".02" color="#14617d"></a-box>
+      <a-box position="0 0 -2" width="13" height=".015" depth=".02" color="#14617d"></a-box>
+      <a-box position="0 0 2" width="13" height=".015" depth=".02" color="#14617d"></a-box>
+      <a-box position="-4 0 0" width=".02" height=".015" depth="10" color="#14617d"></a-box>
+      <a-box position="4 0 0" width=".02" height=".015" depth="10" color="#14617d"></a-box>
+    </a-entity>
+
+    <!-- MRI scanner centerpiece -->
+    <a-cylinder position="0 1.65 -3.25" rotation="90 0 0" radius="1.45" height="2.6" color="#c2d8e5" material="metalness:.7; roughness:.25"></a-cylinder>
+    <a-cylinder position="0 1.65 -1.92" rotation="90 0 0" radius="1.12" height=".08" color="#102d43"></a-cylinder>
+    <a-cylinder position="0 1.65 -1.86" rotation="90 0 0" radius=".98" height=".06" color="#44dff5" material="emissive:#16c8ed; emissiveIntensity:.8"></a-cylinder>
+    <a-box position="0 .45 -1.8" width="3.4" height=".22" depth="3.2" color="#7e9daf"></a-box>
+    <a-box position="0 .68 -1.8" width="2.8" height=".18" depth="2.4" color="#1b4662"></a-box>
+    <a-text value="MRI SCANNER" position="-1.1 3.35 -3.15" color="#9df8ff" width="4" align="center"></a-text>
+
+    <!-- holographic stations -->
+    <a-entity class="station" data-room="briefing" position="-4.3 1.7 -3.1">
+      <a-box width="1.7" height="1.4" depth=".18" mixin="panelmat"></a-box>
+      <a-box position="0 0 .12" width="1.45" height="1.12" depth=".025" mixin="glow"></a-box>
+      <a-text value="MISSION\nBRIEFING" position="-.62 .25 .17" width="3" color="#eaffff" align="center"></a-text>
+      <a-ring position="0 -.95 0" rotation="-90 0 0" radius-inner=".55" radius-outer=".62" color="#31eaff"></a-ring>
+    </a-entity>
+    <a-entity class="station" data-room="compare" position="4.3 1.7 -3.1">
+      <a-box width="1.7" height="1.4" depth=".18" mixin="panelmat"></a-box>
+      <a-box position="0 0 .12" width="1.45" height="1.12" depth=".025" mixin="glow"></a-box>
+      <a-text value="SE vs FSE" position="-.62 .25 .17" width="3" color="#eaffff" align="center"></a-text>
+      <a-ring position="0 -.95 0" rotation="-90 0 0" radius-inner=".55" radius-outer=".62" color="#31eaff"></a-ring>
+    </a-entity>
+    <a-entity class="station" data-room="echo" position="-4.3 1.7 -6.8">
+      <a-box width="1.7" height="1.4" depth=".18" mixin="panelmat"></a-box>
+      <a-box position="0 0 .12" width="1.45" height="1.12" depth=".025" mixin="glow"></a-box>
+      <a-text value="ECHO TRAIN\nLAB" position="-.62 .25 .17" width="3" color="#eaffff" align="center"></a-text>
+      <a-ring position="0 -.95 0" rotation="-90 0 0" radius-inner=".55" radius-outer=".62" color="#31eaff"></a-ring>
+    </a-entity>
+    <a-entity class="station" data-room="kspace" position="4.3 1.7 -6.8">
+      <a-box width="1.7" height="1.4" depth=".18" mixin="panelmat"></a-box>
+      <a-box position="0 0 .12" width="1.45" height="1.12" depth=".025" mixin="glow"></a-box>
+      <a-text value="K-SPACE\nANALYSIS" position="-.62 .25 .17" width="3" color="#eaffff" align="center"></a-text>
+      <a-ring position="0 -.95 0" rotation="-90 0 0" radius-inner=".55" radius-outer=".62" color="#31eaff"></a-ring>
+    </a-entity>
+
+    <!-- camera and cursor -->
+    <a-entity id="rig" position="0 1.65 0">
+      <a-camera id="camera" look-controls="magicWindowTrackingEnabled: true" wasd-controls-enabled="false">
+        <a-cursor color="#7df7ff" fuse="false" raycaster="objects: .station"></a-cursor>
+      </a-camera>
+    </a-entity>
+  </a-scene>
+
+<script>
+const panel = document.getElementById('panel');
+const hint = document.getElementById('hint');
+const status = document.getElementById('missionStatus');
+const camera = document.getElementById('camera');
+let currentRoom = 'briefing';
+let etl = 4;
+let completed = new Set();
+
+const content = {
+ briefing: `<div class="eyebrow">Mission file 01</div><h2>Mission Briefing</h2>
+ <p><b>Objective:</b> understand why Fast Spin Echo (FSE), also called Turbo Spin Echo (TSE), can acquire images faster than conventional Spin Echo.</p>
+ <ul><li>One initial 90° excitation pulse.</li><li>A train of multiple 180° refocusing pulses.</li><li>Multiple spin echoes are produced within one TR.</li><li>Different phase-encoding steps are assigned to different echoes to fill multiple k-space lines.</li></ul>
+ <p>Your key term is <b>Echo Train Length (ETL)</b>: the number of echoes collected after one excitation.</p><div class="actions"><button class="primary" onclick="go('compare')">START INVESTIGATION →</button></div>`,
+ compare: `<div class="eyebrow">Analysis station 02</div><h2>Conventional SE vs FSE</h2>
+ <p><b>Conventional Spin Echo:</b> one 90° pulse is followed by one 180° refocusing pulse, producing one echo for a selected phase-encoding step.</p>
+ <p><b>Fast Spin Echo:</b> one 90° pulse is followed by a series of 180° refocusing pulses. Several echoes are collected during the same TR, and each echo can contribute a different phase-encoding line.</p>
+ <p><b>Why is FSE faster?</b> Because multiple k-space lines are acquired per TR instead of just one. The time saving is related to ETL.</p>
+ <div class="actions"><button class="primary" onclick="go('echo')">OPEN ECHO TRAIN LAB →</button></div>`,
+ echo: `<div class="eyebrow">Interactive simulation 03</div><h2>Echo Train Laboratory</h2>
+ <p>Follow the pulse sequence: one <b>90° excitation</b>, then repeated <b>180° refocusing pulses</b> that generate a train of echoes.</p>
+ <div style="background:#061326;border:1px solid #286b88;border-radius:12px;padding:12px;margin:12px 0">
+ <div id="pulseVisual" style="display:flex;align-items:end;gap:7px;height:110px;overflow:hidden">
+ <div style="text-align:center;flex:1"><div style="height:78px;background:#43eaff;border-radius:5px 5px 0 0"></div><small>90°</small></div>
+ ${[1,2,3,4,5,6].map((n)=>`<div style="text-align:center;flex:1"><div style="height:${Math.max(22,78-n*7)}px;background:#a78bfa;border-radius:5px 5px 0 0"></div><small>180°</small><small style="display:block;color:#7df7ff">E${n}</small></div>`).join('')}
+ </div><p class="small">Conceptual sequence illustration — not a scanner timing diagram.</p></div>
+ <label>Echo Train Length (ETL): <b id="etlVal">${etl}</b></label><br>
+ <input id="etlSlider" type="range" min="1" max="8" value="${etl}" style="width:100%;margin:12px 0" oninput="setETL(this.value)">
+ <p id="etlExplain">With ETL ${etl}, up to ${etl} k-space lines can be acquired per TR (simplified teaching model).</p>
+ <div class="actions"><button class="primary" onclick="go('kspace')">INVESTIGATE K-SPACE →</button></div>`,
+ kspace: `<div class="eyebrow">Data intelligence 04</div><h2>K-Space Analysis</h2>
+ <p>K-space is the raw spatial-frequency data matrix used to reconstruct the MRI image. In FSE, echoes in one echo train are assigned different phase-encoding steps, allowing several lines to be filled during one TR.</p>
+ <div id="ksGrid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:15px 0">${Array.from({length:32},(_,i)=>`<div style="height:25px;border:1px solid #276d89;background:${i%4===0?'#12607c':'#0a263d'};border-radius:3px"></div>`).join('')}</div>
+ <p class="small">Illustrative grid: each cell represents a k-space data line segment; real k-space filling patterns depend on sequence design.</p>
+ <p><b>Key idea:</b> more echoes per TR means more phase-encoding lines can be collected per TR.</p>
+ <div class="actions"><button class="primary" onclick="go('scan')">CALCULATE SCAN TIME →</button></div>`,
+ scan: `<div class="eyebrow">Mission control 05</div><h2>Scan-Time Control</h2>
+ <p>Use the simplified FSE scan-time relationship:</p>
+ <div style="padding:13px;background:#061326;border:1px solid #2c7891;border-radius:12px;text-align:center;font-size:18px;color:#8ff6ff">Scan Time ≈ (TR × Phase Encodings × NSA) / ETL</div>
+ <p>Example values:</p>
+ <label>TR (ms): <b id="trVal">4000</b></label><input id="tr" type="range" min="1000" max="6000" step="500" value="4000" style="width:100%">
+ <label>Phase encodings: <b id="peVal">256</b></label><input id="pe" type="range" min="64" max="512" step="32" value="256" style="width:100%">
+ <label>NSA: <b id="nsaVal">2</b></label><input id="nsa" type="range" min="1" max="4" step="1" value="2" style="width:100%">
+ <label>ETL: <b id="etlCalcVal">${etl}</b></label><input id="etlCalc" type="range" min="1" max="16" step="1" value="${etl}" style="width:100%">
+ <h2 id="result" style="margin-top:15px">Estimated time: —</h2>
+ <p class="small">Teaching estimate only. Actual scan time depends on sequence parameters, echo spacing, coverage, acceleration, and scanner implementation.</p>
+ <div class="actions"><button class="primary" onclick="go('quiz')">FINAL CHALLENGE →</button></div>`,
+ quiz: `<div class="eyebrow">Clearance test 06</div><h2>Final Mission Challenge</h2>
+ <p>Which statement best explains why FSE is generally faster than conventional Spin Echo?</p>
+ <button class="choice" onclick="answer(this,false)">A. It removes the need for phase encoding.</button>
+ <button class="choice" onclick="answer(this,true)">B. It collects multiple echoes and can fill multiple k-space lines per TR.</button>
+ <button class="choice" onclick="answer(this,false)">C. It uses only one RF pulse and no refocusing pulses.</button>
+ <div id="quizFeedback" class="small" style="margin-top:12px"></div>
+ <div class="actions"><button onclick="go('briefing')">REPLAY MISSION</button></div>`
+};
+
+window.go = function(room) {
+ currentRoom = room;
+ panel.innerHTML = content[room];
+ panel.classList.remove('hidden');
+ status.textContent = room === 'quiz' ? 'FINAL CLEARANCE TEST' : 'MISSION 01 · ' + room.toUpperCase();
+ hint.textContent = 'Explore the 3D headquarters or choose another station below.';
+ if(room==='scan') setupCalculator();
+ if(room==='echo') setETL(etl);
+ if(room==='quiz') completed.add('training');
+};
+window.setETL = function(value) {
+ etl = Number(value);
+ const a=document.getElementById('etlVal'), b=document.getElementById('etlExplain');
+ if(a) a.textContent=etl;
+ if(b) b.textContent=`With ETL ${etl}, up to ${etl} k-space lines can be acquired per TR (simplified teaching model). Increasing ETL can reduce scan time, but image contrast and artifacts may also be affected.`;
+};
+window.answer = function(btn, correct) {
+ document.querySelectorAll('.choice').forEach(b=>b.disabled=true);
+ btn.classList.add(correct?'correct':'wrong');
+ document.getElementById('quizFeedback').innerHTML = correct
+ ? '<b style="color:#5cffad">Correct. Mission accomplished.</b> FSE collects multiple echoes in one TR, enabling multiple k-space lines to be acquired.'
+ : '<b style="color:#ffb0b0">Not quite.</b> Review the Echo Train and K-Space stations, then try again.';
+ if(correct) status.textContent='MISSION COMPLETE ✓';
+};
+function setupCalculator(){
+ const ids=['tr','pe','nsa','etlCalc'];
+ function calc(){
+  const tr=+document.getElementById('tr').value, pe=+document.getElementById('pe').value, nsa=+document.getElementById('nsa').value, e=+document.getElementById('etlCalc').value;
+  document.getElementById('trVal').textContent=tr;
+  document.getElementById('peVal').textContent=pe;
+  document.getElementById('nsaVal').textContent=nsa;
+  document.getElementById('etlCalcVal').textContent=e;
+  const mins=(tr*pe*nsa/e)/60000;
+  document.getElementById('result').textContent='Estimated time: '+mins.toFixed(1)+' minutes';
+ }
+ ids.forEach(id=>document.getElementById(id).addEventListener('input',calc)); calc();
+}
+document.getElementById('startBtn').addEventListener('click',()=>go('briefing'));
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.room)));
+document.querySelectorAll('.station').forEach(s=>s.addEventListener('click',()=>go(s.dataset.room)));
+document.getElementById('motionBtn').addEventListener('click', async()=>{
+ try {
+  if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+   const permission=await DeviceOrientationEvent.requestPermission();
+   if(permission!=='granted') throw new Error('Motion permission was not granted');
+  }
+  const look=camera.components['look-controls'];
+  if(look) { look.play(); }
+  hint.textContent='Phone motion enabled if supported. Rotate your device to look around; drag to look if motion is unavailable.';
+  document.getElementById('motionBtn').textContent='MOTION ENABLED';
+ } catch(e) {
+  hint.textContent='Motion access unavailable or denied. Use touch-drag to look around.';
+ }
+});
+</script>
+</body>
+</html>
